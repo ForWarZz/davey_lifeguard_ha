@@ -15,6 +15,7 @@ from ..const import (
     ORP_TARGET_KEY,
     PH_BIN_STATUS_KEY,
     PH_TARGET_KEY,
+    SALINITY_TARGET_KEYS,
     SALT_BIN_STATUS_KEY,
     TEMP_BIN_STATUS_KEY,
     TEMP_TARGET_KEY,
@@ -144,19 +145,32 @@ class DaveyAPI:
         """Change a target value on the device."""
         _LOGGER.debug("Changing target %s to %s", target_key, target_value)
 
+        # always re-read the device before writing, so the
+        # other targets sent back are the current ones and not a stale copy.
         account_data, status_data = await asyncio.gather(
-            self.fetch_account_data()
-            if self._account_data is None
-            else asyncio.sleep(0, self._account_data),
-            self.fetch_status_data()
-            if self._status_data is None
-            else asyncio.sleep(0, self._status_data),
+            self.fetch_account_data(),
+            self.fetch_status_data(),
         )
+
+        # upstream sent "salinity": 1250 hard-coded with every
+        # change. Send the device's own salinity target, or refuse to write.
+        salinity_target = next(
+            (
+                account_data.get(key)
+                for key in SALINITY_TARGET_KEYS
+                if account_data.get(key) is not None
+            ),
+            None,
+        )
+        if salinity_target is None and target_key != "salinity":
+            raise DaveyAPIException(
+                "Salinity target unknown: refusing to send the targets"
+            )
 
         body = {
             "serialNumber": self.device_sn,
             "targets": {
-                "salinity": 1250,
+                "salinity": salinity_target,
                 "ph": account_data.get(PH_TARGET_KEY),
                 "orp": account_data.get(ORP_TARGET_KEY),
                 "temp": account_data.get(TEMP_TARGET_KEY),
