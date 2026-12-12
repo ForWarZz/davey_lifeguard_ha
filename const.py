@@ -25,6 +25,18 @@ CONF_USER_ID = "lifeguard_user_id"
 # Device secrets returned by the API, never written to the logs
 SENSITIVE_KEYS = {"token", "certArn", "certData"}
 
+# also redacted from the diagnostics download
+DIAGNOSTICS_REDACT = SENSITIVE_KEYS | {
+    "refreshToken",
+    "serialNumber",
+    "email",
+    "userId",
+    "id",
+    "ssid",
+    "macAddress",
+    "ipAddress",
+}
+
 DAVEY_STATUS_SENSOR_KEY = "isConnected"
 
 # Sensors
@@ -42,6 +54,10 @@ PH_TARGET_KEY = "phTarget"
 ORP_TARGET_KEY = "orpTarget"
 
 VSD_TARGET_SPEED_KEY = "vsdPumpSpeed"
+
+# keys under which the account data may carry the salinity
+# target. None of them is documented; a write is refused when none is present.
+SALINITY_TARGET_KEYS = ("salinityTarget", "saltTarget", "salinity_target")
 
 # Binary status sensors
 PH_BIN_STATUS_KEY = "phConnected"
