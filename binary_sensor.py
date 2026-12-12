@@ -65,8 +65,12 @@ class DaveyErrorBinarySensor(BinarySensorEntity, CoordinatorEntity):
         self.key = key
 
     @property
-    def is_on(self) -> bool:
-        return self.coordinator.data.get(self.key) != "NORMAL"
+    def is_on(self) -> bool | None:
+        # unknown, not "problem", when the key is missing
+        value = self.coordinator.data.get(self.key)
+        if value is None:
+            return None
+        return value != "NORMAL"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -82,6 +86,8 @@ class DaveyErrorBinarySensor(BinarySensorEntity, CoordinatorEntity):
 
     @property
     def icon(self):
+        if self.is_on is None:
+            return "mdi:help-circle"
         return "mdi:alert" if self.is_on else "mdi:check-circle"
 
     @property

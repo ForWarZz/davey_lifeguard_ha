@@ -4,7 +4,7 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .const import CONF_REFRESH_TOKEN, CONF_TOKEN, CONF_USER_ID, DOMAIN, PLATFORMS
 from .coordinator import DaveyCoordinator
@@ -54,22 +54,24 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
         _LOGGER.info("Successfully set up Davey Lifeguard")
         return True
-    except Exception:
+    except (ConfigEntryAuthFailed, ConfigEntryNotReady):
+        raise
+    except Exception as err:
+        # let Home Assistant retry instead of giving up
         _LOGGER.exception("Failed to setup Davey Lifeguard")
-        return False
+        raise ConfigEntryNotReady(str(err)) from err
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
 
     try:
-        for platform in PLATFORMS:
-            await hass.config_entries.async_forward_entry_unload(entry, platform)
-
-        hass.data[DOMAIN].pop(entry.entry_id)
-
-        _LOGGER.info("Successfully unloaded Davey Lifeguard")
-        return True
+        # report a failed unload instead of always True
+        unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+        if unload_ok:
+            hass.data[DOMAIN].pop(entry.entry_id, None)
+            _LOGGER.info("Successfully unloaded Davey Lifeguard")
+        return unload_ok
     except Exception:
         _LOGGER.exception("Failed to unload Davey Lifeguard")
         return False

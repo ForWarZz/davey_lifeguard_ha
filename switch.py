@@ -57,7 +57,10 @@ class DaveyModeSwitch(SwitchEntity, CoordinatorEntity):
         await self._update_modes(enabled=False)
 
     async def _update_modes(self, enabled: bool):
-        current_modes = self.coordinator.data.get("modes", []).copy()
+        # re-read the modes first, so a mode changed in the
+        # Davey app since the last poll is not switched back.
+        await self.coordinator.async_refresh()
+        current_modes = list(self.coordinator.data.get("modes", []))
         if enabled:
             current_modes.append(self.key)
         elif self.key in current_modes:

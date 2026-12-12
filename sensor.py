@@ -88,6 +88,13 @@ class DaveySensor(SensorEntity, CoordinatorEntity):
         )
 
     @property
+    def extra_state_attributes(self):
+        """flag readings frozen while the flow is stopped."""
+        if self.key in (PH_SENSOR_KEY, ORP_SENSOR_KEY, SALT_SENSOR_KEY, TEMP_SENSOR_KEY):
+            return {"frozen_no_flow": self.coordinator.data.get("flow") == 0}
+        return None
+
+    @property
     def native_unit_of_measurement(self):
         """Return the unit of measurement for the sensor."""
         if self.key == TEMP_SENSOR_KEY:
